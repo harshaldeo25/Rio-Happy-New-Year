@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<title>Happy New Year, Rio</title>
+<meta name="claude:search" content="A romantic 3D New Year greeting with a countdown to 2027. Tap the night sky to launch fireworks that pop up sweet messages, then open a love letter. Features a spinning particle heart.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&family=Nunito:wght@500;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--sky:#170b33;--plum:#4a1556;--rose:#ff5c8a;--gold:#ffd166;--milk:#fff4ee;--ink:#4a1f3d;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{background:var(--sky);font-family:Nunito,system-ui,sans-serif;color:var(--milk);overflow:hidden}
+#bg{position:fixed;inset:0;background:radial-gradient(ellipse at 50% 110%,var(--plum),var(--sky) 70%)}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+header{position:relative;text-align:center;padding:22px 12px;pointer-events:none}
+h1{font:700 clamp(2.4rem,9vw,5rem)/1.1 "Dancing Script",cursive;color:var(--gold);text-shadow:0 1px 0 #d99a2b,0 2px 0 #c4842a,0 3px 0 #a86a2a,0 4px 0 #8a4f2a,0 12px 24px #000a;animation:float 4s ease-in-out infinite}
+header p{margin-top:8px;font-weight:800;text-shadow:0 2px 8px #000}
+@keyframes float{50%{transform:perspective(600px) rotateX(14deg) translateY(-8px)}}
+nav{position:fixed;left:0;right:0;bottom:calc(16px + env(safe-area-inset-bottom,0px));display:flex;gap:12px;justify-content:center;flex-wrap:wrap;padding:0 12px}
+button{font:800 1rem Nunito,system-ui,sans-serif;border:0;border-radius:40px;padding:13px 22px;cursor:pointer;color:var(--sky);background:var(--gold);box-shadow:0 5px 0 #a86a2a,0 10px 24px #0008}
+button:active{transform:translateY(4px);box-shadow:0 1px 0 #a86a2a}
+button:focus-visible{outline:3px solid #fff}
+#note{background:var(--rose);box-shadow:0 5px 0 #a8274f,0 10px 24px #0008}
+#note.ready{animation:beat .8s infinite}
+@keyframes beat{50%{scale:1.12}}
+.pop{position:fixed;translate:-50% -50%;width:max-content;max-width:min(260px,80vw);text-align:center;padding:10px 18px;border-radius:30px;background:var(--milk);color:var(--ink);font-weight:800;pointer-events:none;animation:pop 2.8s forwards}
+@keyframes pop{0%{opacity:0;transform:scale(.2) rotateY(-90deg)}15%{opacity:1;transform:scale(1.15)}25%,75%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-60px)}}
+#modal{position:fixed;inset:0;display:none;place-items:center;padding:14px;background:#0b0420bb;perspective:1200px}
+#modal.open{display:grid}
+#card{width:min(560px,100%);max-height:86vh;overflow:auto;background:var(--milk);color:var(--ink);border:6px double var(--rose);border-radius:18px;padding:24px;text-align:center;line-height:1.7;box-shadow:0 30px 80px #000b,0 0 60px #ff5c8a88;animation:open 1.3s cubic-bezier(.2,.8,.2,1);transition:transform .2s}
+@keyframes open{from{transform:rotateY(-180deg) scale(.1);opacity:0}}
+h2{font:700 clamp(1.7rem,7vw,2.4rem)/1.2 "Dancing Script",cursive;color:#d92d63;margin-bottom:14px}
+#card p{margin-bottom:12px;animation:rise .8s both}
+@keyframes rise{from{opacity:0;transform:translateY(18px) rotateX(-60deg)}}
+.h{position:fixed;bottom:-40px;pointer-events:none;animation:up 7s linear forwards}
+@keyframes up{to{transform:translateY(-110vh) rotate(360deg);opacity:0}}
+@media(prefers-reduced-motion:reduce){h1,#note.ready,.h{animation:none}.h{display:none}}
+</style>
+</head>
+<body>
+<div id="bg"></div>
+<canvas id="c" aria-label="Night sky. Tap to launch a firework."></canvas>
+<header>
+<h1>Happy New Year,<br>Rio ❤️</h1>
+<p id="count"></p>
+<p>Tap the sky to send a firework up 🎆</p>
+</header>
+<nav>
+<button id="launch">Launch a firework 🚀</button>
+<button id="note">Open your note 💌</button>
+</nav>
+<div id="modal" role="dialog" aria-modal="true" aria-labelledby="t">
+<div id="card">
+<h2 id="t">💖 TO THE LOVE OF MY LIFE 💖</h2>
+<div id="letter"></div>
+<button id="close">Back to our fireworks 🎇</button>
+</div>
+</div>
+<script>
+const $=id=>document.getElementById(id),cv=$('c'),x=cv.getContext('2d'),R=Math.random,TAU=Math.PI*2;
+let W,H,mx=0,my=0,shots=0,opened=false;
+function size(){const d=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;x.setTransform(d,0,0,d,0,0)}
+size();addEventListener('resize',size);
+const heart=(t,s)=>[16*Math.sin(t)**3*s,-(13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t))*s];
+const stars=Array.from({length:260},()=>[(R()-.5)*1600,(R()-.5)*1600,R()*900]);
+const pts=Array.from({length:800},()=>{const s=R()**.25,p=heart(R()*TAU,s);return[p[0],p[1],(R()*2-1)*7*Math.sqrt(1-s*s*.8)]});
+const rockets=[],sparks=[],cols=['#ff5c8a','#ffd166','#7ee8fa','#c89bff','#8dffb0','#fff4ee'];
+const msgs=["I love you, Rio ❤️","My cutie patotie 🥰","My angel 👼","My little princess 👑","Stuck with me FOREVERRR 😜","You are my sunshine ☀️","…and my lollipops 🍭","From friends to something much more 💞","2027 with only you 🥂","Mwahhhhh 😘"];
+function launch(tx,ty){rockets.push({x:W/2+(tx-W/2)*.4,y:H,sx:W/2+(tx-W/2)*.4,tx,ty,t:0})}
+function burst(r){
+const col=cols[R()*cols.length|0],isHeart=shots%3==2;
+for(let i=0;i<170;i++){
+let vx,vy,vz;
+if(isHeart){[vx,vy]=heart(i/170*TAU,.36);vz=(R()-.5)}
+else{const a=R()*TAU,b=Math.acos(2*R()-1),v=4+R()*2;vx=v*Math.sin(b)*Math.cos(a);vy=v*Math.sin(b)*Math.sin(a);vz=v*Math.cos(b)}
+sparks.push({ox:r.tx,oy:r.ty,x:0,y:0,z:0,vx,vy,vz,life:1,col:i%9?col:'#fff'})}
+const m=document.createElement('div');m.className='pop';m.textContent=msgs[shots%msgs.length];
+m.style.left=Math.max(135,Math.min(W-135,r.tx))+'px';m.style.top=r.ty+'px';
+document.body.appendChild(m);setTimeout(()=>m.remove(),2800);
+if(++shots==5&&!opened){$('note').className='ready';setTimeout(()=>{if(!opened)openNote()},3000)}
+}
+function dot(px,py,r,c,a){x.globalAlpha=a;x.fillStyle=c;x.beginPath();x.arc(px,py,r,0,TAU);x.fill()}
+let last=0;
+function frame(now){
+const k=Math.min((now-last)/16.7,3)||1;last=now;
+x.globalCompositeOperation='destination-out';x.globalAlpha=1;x.fillStyle='rgba(0,0,0,.28)';x.fillRect(0,0,W,H);
+x.globalCompositeOperation='lighter';
+for(const s of stars){s[2]-=1.2*k;if(s[2]<1)s[2]=900;const f=300/s[2];dot(W/2+(s[0]+mx*120)*f,H/2+(s[1]+my*120)*f,Math.min(f*.8,2.2),'#fff',1-s[2]/900)}
+const a=now/1400+mx,b=my*.5,beat=1+.08*Math.max(0,Math.sin(now/180))**3,S=Math.min(W,H)/62*beat;
+for(const p of pts){const X=p[0]*Math.cos(a)-p[2]*Math.sin(a),Z=p[0]*Math.sin(a)+p[2]*Math.cos(a),Y=p[1]*Math.cos(b)-Z*Math.sin(b),f=60/(60+Z);dot(W/2+X*S*f,H*.57+Y*S*f,1.5*f,Z<0?'#ff8fb0':'#d92d63',.8)}
+for(let i=rockets.length-1;i>=0;i--){const r=rockets[i];r.t+=.022*k;const e=1-(1-Math.min(r.t,1))**2;r.x=r.sx+(r.tx-r.sx)*e+Math.sin(r.t*22)*3;r.y=H+(r.ty-H)*e;dot(r.x,r.y,3.5,'#ffd166',1);dot(r.x+(R()-.5)*8,r.y+10,1.5,'#ff8a3d',.8);if(r.t>=1){rockets.splice(i,1);burst(r)}}
+for(let i=sparks.length-1;i>=0;i--){const p=sparks[i];p.x+=p.vx*k;p.y+=p.vy*k;p.z+=p.vz*k;p.vx*=.975;p.vy=p.vy*.975+.05*k;p.vz*=.975;p.life-=.011*k;if(p.life<=0){sparks.splice(i,1);continue}const f=350/Math.max(120,350+p.z);dot(p.ox+p.x*f,p.oy+p.y*f,2.4*f*p.life+.4,p.col,p.life)}
+requestAnimationFrame(frame)}
+requestAnimationFrame(frame);
+addEventListener('pointermove',e=>{mx=e.clientX/W-.5;my=e.clientY/H-.5;if($('modal').className)$('card').style.transform=`rotateY(${mx*10}deg) rotateX(${-my*8}deg)`});
+cv.addEventListener('pointerdown',e=>launch(e.clientX,e.clientY));
+const any=()=>launch(W*(.2+R()*.6),H*(.2+R()*.3));
+$('launch').onclick=any;
+const letter=[
+"We started talking since 22nd September 2026, entered each other's lives unexpectedly but just look at us now , It's only been 3 months and we understand each other like we knew each like we were meant to be together and honestly we just are... ✨🫶",
+"This year would be going down in my history as the bestest year ever , this year was honestly shit but ever since we started talking, this shit year started to feel like a blessing... 🌈",
+"From being friends to close friends to bests friends to something much more... The journey with you is just starting now and i just want to end up with you for the rest of my life... 💍",
+"This is serious and there's no turning back now, YOU ARE STUCK WITH ME FOREVERRR :) 😜🔒",
+"I love you sooo much my sweet little baby, my cutie patotie, my angel and my little princess... 🥰👼👑",
+"I hope to enter 2027 and every upcoming year with only you..... 🥂 Thank you for entering my life and making it full of sunshine and lollipops... ☀️🍭",
+"May God bless you with health, wealth and the patience to handle my tantrums.... 🙏😂",
+"Happy New Year Rio... I love you sooooooooooooo muchhhhhhhhhh Mwahhhhhhhhh !!!!!!!! 😘❤️🎆"];
+function openNote(){
+opened=true;$('note').className='';
+$('letter').innerHTML=letter.map((t,i)=>`<p style="animation-delay:${1+i*.6}s">${t}</p>`).join('');
+$('modal').className='open';$('card').scrollTop=0}
+$('note').onclick=openNote;
+$('close').onclick=()=>{$('modal').className='';any();setTimeout(any,300);setTimeout(any,600)};
+setInterval(()=>{const h=document.createElement('span');h.className='h';h.textContent=['💖','💕','✨','🌸'][R()*4|0];h.style.left=R()*95+'%';h.style.fontSize=14+R()*18+'px';document.body.insertBefore(h,$('modal'));setTimeout(()=>h.remove(),7000)},700);
+let party=false;
+function tick(){
+const now=new Date(),d=new Date(2027,0,1)-now,days=Math.floor((now-new Date(2026,8,22))/864e5),p=n=>String(n).padStart(2,'0');
+if(d>0){$('count').textContent=`⏳ 2027 in ${p(d/36e5|0)}:${p(d/6e4%60|0)}:${p(d/1e3%60|0)} · ${days} days of us`}
+else{$('count').textContent=`🥳 It's 2027! ${days} days of us`;if(!party){party=true;for(let i=0;i<8;i++)setTimeout(any,i*350)}}}
+tick();setInterval(tick,1000);
+</script>
+</body>
+</html>
